@@ -15,6 +15,16 @@
     }
     stat('Middle thirds removed · Depth '+n+' · '+2**n+' intervals');
   };
+  const originalMoreDynamics=drawMoreDynamics;
+  drawMoreDynamics=function(){
+    if(mode!=='Quadratic map')return originalMoreDynamics();
+    let x=.1,y=.2,P=[],n=45;
+    for(let i=0;i<n;i++){P.push([x,y]);let X=x*x-y*y+p.a,Y=2*x*y+p.b;x=X;y=Y;if(!Number.isFinite(x+y)||Math.hypot(x,y)>8)break}
+    const xs=P.map(q=>q[0]),ys=P.map(q=>q[1]),mx=(Math.max(...xs)+Math.min(...xs))/2,my=(Math.max(...ys)+Math.min(...ys))/2,sc=.76*Math.min(W/(Math.max(...xs)-Math.min(...xs)||1),H/(Math.max(...ys)-Math.min(...ys)||1));
+    const Q=P.map(([x,y])=>[W/2+(x-mx)*sc,H/2-(y-my)*sc]);
+    for(let i=1;i<Q.length;i++){line(Q[i-1],Q[i],color(.25+.65*i/Q.length),Math.max(1,W/550));ctx.fillStyle=color(.4+.55*i/Q.length);ctx.beginPath();ctx.arc(...Q[i],Math.max(3,W/190),0,Math.PI*2);ctx.fill()}
+    stat(P.length+' orbit iterates · complex quadratic map');
+  };
   docs['Cantor set']=['Repeatedly remove the open middle third of every surviving interval. At depth n there are 2ⁿ intervals of length 3⁻ⁿ.','Cantor_set'];
   buildTree();
   const leaves=Object.entries(registry).flatMap(([category,groups])=>Object.entries(groups).flatMap(([group,names])=>names.map(name=>({name,category,group,title:name}))));
@@ -78,12 +88,12 @@
     const palettesFor=colorBy[scene.category]||['Sapphire'];
     palette=paletteChoice==='Automatic'?palettesFor[index%palettesFor.length]:paletteChoice;custom=null;
     if(scene.intro){palette='Sapphire';custom=['#061329','#194B88','#397FB6','#75CDD8','#FFF0B5','#F36F4D'];p.re=-.745;p.im=.113}
-    if(escapeNames.includes(mode)||mode==='Julia explorer'){p.iterations=fast?96:160;if(mode==='Burning Ship'){p.x=-.4;p.y=-.55}if(mode==='Dendritic Julia'){p.re=0;p.im=1}}
-    if(deepModes.includes(mode)){p.renderSize=fast?120:Math.min(320,renderSize[0]);p.iterations=fast?48:96;p.precision=32;p.exponent=.25}
-    if(volumeModes.includes(mode)){p.renderSize=fast?240:480;p.steps=fast?48:80;p.depth=mode==='Menger volume'?3:6;p.zoom=1.05}
+    if(escapeNames.includes(mode)||mode==='Julia explorer'){p.iterations=fast?96:160;if(mode==='Burning Ship'){p.x=-.4;p.y=-.55}if(mode==='Dendritic Julia'){p.re=0;p.im=1}if(mode==='Nova fractal'){p.re=.15;p.im=.12}}
+    if(deepModes.includes(mode)){p.renderSize=fast?160:Math.min(320,renderSize[0]);p.iterations=fast?72:128;p.precision=32;p.exponent=.25;if(mode==='Burning Ship deep zoom'){p.cx='-1.75';p.cy='-0.025';p.exponent=.75}if(mode==='Julia deep zoom'){p.cx='0.32';p.cy='0.16'}if(mode==='Mandelbrot deep zoom')p.exponent=1.1}
+    if(volumeModes.includes(mode)){p.renderSize=fast?240:480;p.steps=fast?48:80;p.depth=mode==='Menger volume'?3:6;p.zoom=1.35;p.exposure=1.45}
     if(recursive.includes(mode)){p.depth=mode==='Menger sponge'?2:2;p.zoom=.93}
     if(moreGeo.includes(mode)){p.depth=2;p.count=mode==='Diffusion limited aggregation'?400:600;p.zoom=.9}
-    if(attractors.includes(mode)||moreDynamics.includes(mode)){p.n=fast?9000:18000;if(mode==='Quadratic map'){p.a=-.745;p.b=.113}}
+    if(attractors.includes(mode)||moreDynamics.includes(mode)){p.n=fast?9000:18000;if(mode==='Quadratic map'){p.a=-.123;p.b=.745}if(mode==='De Jong attractor'){p.a=1.4;p.b=-2.3;p.c=2.4;p.d=-2.1}}
     if(maps.includes(mode)){p.transient=fast?120:250;p.samples=fast?55:100}
     if(life.includes(mode)||moreCA.includes(mode)){p.size=mode==='3D Life'?16:mode==='Lenia'?48:64;if(mode==='Wireworld')p.density=.33;if(mode==='Seeds')p.density=.08}
     if(geometry.includes(mode))p.count=mode==='Voronoi diagram'?15:12;
@@ -99,7 +109,7 @@
       if(p.algorithm==='Eulerian trail')state.edges=[];
       for(let i=0;i<n;i++){let j=(i+1)%n;if(!state.edges.some(([u,v])=>u===i&&v===j||!directed&&u===j&&v===i))state.edges.push([i,j,1+(i*3)%7])}
       if(p.algorithm==='Strong components')state.edges=[[0,1,1],[1,2,1],[2,0,1],[2,3,1],[3,4,1],[4,5,1],[5,3,1],[5,6,1],[6,7,1],[7,8,1],[8,9,1],[9,6,1]];
-      state.endpoints=[0,5];graphResult=solveGraph(n,state.edges,p.algorithm,0,5,directed,state.nodes);graphBase=state.nodes.map(q=>q.slice());
+      if(['Dijkstra','Bellman-Ford','Floyd-Warshall','A star'].includes(p.algorithm))state.edges=state.edges.filter(([a,b])=>!(a===0&&b===5||a===5&&b===0));state.endpoints=[0,5];graphResult=solveGraph(n,state.edges,p.algorithm,0,5,directed,state.nodes);graphBase=state.nodes.map(q=>q.slice());
     }
     if(mode==='Wireworld'){state.cells.fill(0);const n=state.n,y=n>>1;for(let x=4;x<n-4;x++){state.cells[y*n+x]=3;state.cells[(y+8)*n+x]=3}state.cells[y*n+4]=2;state.cells[y*n+5]=1;state.cells[(y+8)*n+n-6]=2;state.cells[(y+8)*n+n-7]=1}
     coverage.set(scene.title,{name:scene.name,title:scene.title,category:scene.category,algorithm:scene.algorithm||'',generated:true,frames:0});
@@ -113,7 +123,7 @@
     else if(life.includes(mode)||moreCA.includes(mode)){let target=Math.floor(t*(mode==='Elementary automaton'?55:mode==='Lenia'?22:38));while(completedGen<target){if(moreCA.includes(mode))advanceMoreCA();else advanceLife();completedGen++}}
     else if(recursive.includes(mode)||solid.includes(mode)){p.depth=Math.min(mode==='Menger sponge'?3:mode==='Sierpiński carpet'?4:7,Math.max(1,Math.round(1+5*u)));p.angle=mode==='Cantor set'?0:solid.includes(mode)?75*u:12*Math.sin(Math.PI*u)}
     else if(moreGeo.includes(mode)){p.depth=Math.min(6,Math.round(2+3*u));p.angle=mode==='Plasma fractal'?0:10*Math.sin(u*Math.PI);p.count=Math.round(400+1700*u);if(mode==='Fractional Brownian motion'||mode==='Plasma fractal')p.hurst=.35+.45*u}
-    else if(attractors.includes(mode)||moreDynamics.includes(mode)){p.angle=base.angle+78*u;p.n=Math.round(base.n*(.65+.35*t));if(mode==='Quadratic map'){p.a=-.745+.012*Math.sin(u*3);p.b=.113}}
+    else if(attractors.includes(mode)||moreDynamics.includes(mode)){p.angle=base.angle+78*u;p.n=Math.round(base.n*(.65+.35*t));if(mode==='Quadratic map'){p.a=-.123+.025*Math.sin(u*3);p.b=.745}}
     else if(maps.includes(mode)){p.samples=Math.round(base.samples*(.65+.35*t));bifSelected=p.rmin+(p.rmax-p.rmin)*(.15+.82*t)}
     else if(mode==='Graph editor'&&graphResult){const r=graphResult;state.highlight=r.hi.slice(0,Math.ceil(t*r.hi.length));state.nodeColors=r.colors.map((c,i)=>i<Math.ceil(t*r.colors.length)?c:undefined);state.nodes=graphBase.map(([x,y])=>{const a=.12*Math.sin(u*Math.PI),dx=x-.5,dy=y-.5;return[.5+dx*Math.cos(a)-dy*Math.sin(a),.5+dx*Math.sin(a)+dy*Math.cos(a)]});state.result=t>.65?r.result:''}
     else if(geometry.includes(mode)){const r=rng(base.seed);state.points=Array.from({length:Math.max(3,Math.round(5+(base.count-5)*t))},()=>[.12+.76*r(),.12+.76*r()])}
@@ -136,7 +146,7 @@
   }
   const button=document.createElement('button');button.id='tour';button.textContent='Tour mode';button.style.borderColor='#FFD166';$('video').after(button);
   const dialog=document.createElement('dialog');dialog.id='tourDialog';dialog.style.cssText='width:min(1100px,96vw);max-width:1100px;max-height:94vh;padding:16px;overflow:auto';
-  dialog.innerHTML=`<h2 style="font:30px Bebas;margin:0 0 8px;color:#FFD166">HYPERION TOUR</h2><canvas id="tourPreview" width="960" height="540" style="width:100%;height:auto;aspect-ratio:16/9;background:#061329;cursor:default"></canvas><div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"><button id="tourStart">Start tour</button><button id="tourPause">Pause</button><button id="tourResume">Resume</button><button id="tourStop">Stop</button><button id="tourPrev">Previous</button><button id="tourNext">Next</button><button id="tourRestart">Restart</button><button id="tourExport">Export MP4</button><button id="tourReport">Coverage report</button><button id="tourClose">Close</button></div><div style="display:flex;gap:14px;flex-wrap:wrap;font:14px Arial"><label>Scene duration <input id="tourSeconds" type="number" min="1" max="10" step=".25" value="6.25" style="width:65px"> s</label><label>Speed <select id="tourSpeed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><label>Order <select id="tourOrder"><option>Treeview</option><option>Reverse</option><option>Alphabetical</option></select></label><label>Palette <select id="tourPalette"><option>Automatic</option>${Object.keys(palettes).map(x=>'<option>'+x+'</option>').join('')}</select></label><label>Motion range <select id="tourRange"><option value=".6">Gentle</option><option value="1" selected>Standard</option><option value="1.35">Wide</option></select></label><label>Resolution <select id="tourSize"><option value="1280x720">HD 720p</option><option value="1920x1080">Full HD 1080p</option><option value="3840x2160" selected>4K UHD</option></select></label><label>FPS <select id="tourFPS"><option>30</option><option selected>60</option></select></label></div><p id="tourStatus" role="status" style="font:14px Arial;color:#FFD166;margin:12px 0">Ready · ${leaves.length} tree entries · ${catalog.length} scenes + opening</p><progress id="tourProgress" max="1" value="0" style="width:100%"></progress><label style="font:14px Arial">Jump to visualization <select id="tourJump" style="max-width:100%"></select></label><p style="font:12px Arial;color:#a6adb6">MP4 requires browser H.264 encoding. Output resolution and frame rate are configurable; expensive mathematical renders use an adaptive preview grid. Export may take longer than playback.</p>`;
+  dialog.innerHTML=`<h2 style="font:30px Bebas;margin:0 0 8px;color:#FFD166">HYPERION TOUR</h2><canvas id="tourPreview" width="960" height="540" style="width:100%;height:auto;aspect-ratio:16/9;background:#061329;cursor:default"></canvas><div style="display:flex;gap:6px;flex-wrap:wrap;margin:10px 0"><button id="tourStart">Start tour</button><button id="tourPause">Pause</button><button id="tourResume">Resume</button><button id="tourStop">Stop</button><button id="tourPrev">Previous</button><button id="tourNext">Next</button><button id="tourRestart">Restart</button><button id="tourExport">Export MP4</button><button id="tourReport">Coverage report</button><button id="tourClose">Close</button></div><div style="display:flex;gap:14px;flex-wrap:wrap;font:14px Arial"><label>Scene duration <input id="tourSeconds" type="number" min="1" max="10" step=".25" value="6.25" style="width:65px"> s</label><label>Speed <select id="tourSpeed"><option value=".5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label><label>Order <select id="tourOrder"><option>Treeview</option><option>Reverse</option><option>Alphabetical</option></select></label><label>Palette <select id="tourPalette"><option>Automatic</option>${Object.keys(palettes).map(x=>'<option>'+x+'</option>').join('')}</select></label><label>Motion range <select id="tourRange"><option value=".6">Gentle</option><option value="1" selected>Standard</option><option value="1.35">Wide</option></select></label><label>Resolution <select id="tourSize"><option value="1280x720">HD 720p</option><option value="1920x1080">Full HD 1080p</option><option value="3840x2160" selected>4K UHD</option></select></label><label>FPS <select id="tourFPS"><option>30</option><option selected>60</option></select></label></div><p id="tourStatus" role="status" style="font:14px Arial;color:#FFD166;margin:12px 0">Ready · ${leaves.length} tree entries · ${catalog.length} scenes + opening</p><progress id="tourProgress" max="1" value="0" style="width:100%"></progress><label style="font:14px Arial">Jump to visualization <select id="tourJump" style="max-width:100%"></select></label><p style="font:12px Arial;color:#a6adb6">MP4 requires browser H.264 encoding (WebCodecs or native MP4 recording). Output resolution and frame rate are configurable; expensive mathematical renders use an adaptive preview grid. Export may take longer than playback.</p>`;
   document.body.append(dialog);
   const preview=$('tourPreview'),pg=preview.getContext('2d');
   let list=[intro,...catalog],idx=0,progress=0,running=false,paused=false,exporting=false,stopRequested=false,generation=0,loopTask=Promise.resolve(),elapsed=0;
@@ -152,11 +162,40 @@
   function stop(){generation++;running=false;paused=false;playing=false;stopRequested=true;$('tourStatus').textContent='Tour stopped';}
   function report(){return {treeEntries:leaves.length,scenes:catalog.length,expected:catalog.map(s=>({name:s.name,title:s.title})),results:[...coverage.values()]}}
   function downloadBlob(name,blob){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+  async function nativeMP4(w,h,fps,n){
+    // Some browsers expose MediaRecorder AVC but not WebCodecs.
+    if(typeof MediaRecorder==='undefined'||!canvas.captureStream)throw Error('H.264 encoding is unavailable in this browser. Use a current Chrome or Edge installation with AVC support.');
+    const mime=['video/mp4;codecs=avc1.640034','video/mp4;codecs=avc1.420033'].find(x=>MediaRecorder.isTypeSupported(x));
+    if(!mime)throw Error('This browser cannot encode H.264 MP4. Try another browser or use the downloadable completed film.');
+    configure({width:Math.min(960,w),height:Math.min(540,h),fast:true});canvas.width=w;canvas.height=h;
+    const stream=canvas.captureStream(0),track=stream.getVideoTracks()[0],parts=[];
+    const recorder=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:w>=3840?14000000:6500000});
+    const result=new Promise((resolve,reject)=>{recorder.ondataavailable=e=>{if(e.data.size)parts.push(e.data)};recorder.onstop=()=>resolve(new Blob(parts,{type:'video/mp4'}));recorder.onerror=e=>reject(e.error||Error('MediaRecorder failed'))});
+    const waitEvent=(name,op)=>new Promise(resolve=>{recorder.addEventListener(name,resolve,{once:true});op()});
+    const step=Math.max(1,Math.floor(fps/8));let f=0;
+    try{
+      for(idx=0;idx<list.length;idx++){
+        if(stopRequested)throw Error('Export canceled');
+        await prepare(list[idx],idx,$('tourPalette').value,range());await frame(0);
+        for(let j=0;j<n;j++){
+          if(stopRequested)throw Error('Export canceled');const t=j/Math.max(1,n-1);
+          if(j>0&&j%step===0){if(recorder.state==='recording')await waitEvent('pause',()=>recorder.pause());await frame(t)}
+          const out=compose(w,h,t,idx,list.length);
+          if(recorder.state==='inactive')await waitEvent('start',()=>recorder.start(1000));
+          else if(recorder.state==='paused')await waitEvent('resume',()=>recorder.resume());
+          track.requestFrame();f++;if(j%step===0){pg.drawImage(out,0,0,preview.width,preview.height);$('tourProgress').value=f/(list.length*n);$('tourStatus').textContent='Recording '+list[idx].title+' · '+Math.round(f/(list.length*n)*100)+'%'}
+          await sleep(1000/fps);
+        }
+        if(recorder.state==='recording')await waitEvent('pause',()=>recorder.pause());
+      }
+      if(recorder.state!=='inactive')recorder.stop();const blob=await result;if(!blob.size)throw Error('MP4 recorder supplied no video');downloadBlob('HYPERION.mp4',blob);$('tourStatus').textContent='MP4 recording complete';
+    }finally{if(recorder.state!=='inactive')recorder.stop();stream.getTracks().forEach(t=>t.stop())}
+  }
   async function exportMP4(){
     if(exporting)return;stop();await loopTask.catch(()=>{});exporting=true;stopRequested=false;let encoder=null;
-    try{const [w,h]=$('tourSize').value.split('x').map(Number),fps=Number($('tourFPS').value),n=Math.round(duration()*fps);if(typeof VideoEncoder==='undefined')throw Error('WebCodecs H.264 is unavailable in this browser. Try current Chrome or Edge.');
+    try{const [w,h]=$('tourSize').value.split('x').map(Number),fps=Number($('tourFPS').value),n=Math.round(duration()*fps);
       const cfg={codec:w>=3840?'avc1.640034':'avc1.64002a',width:w,height:h,bitrate:w>=3840?14000000:6500000,framerate:fps,latencyMode:'realtime',avc:{format:'avc'}};
-      if(!(await VideoEncoder.isConfigSupported(cfg)).supported)throw Error('H.264 encoding is not supported at this resolution. Try 1080p / 30 FPS.');
+      let supported=false;if(typeof VideoEncoder!=='undefined')try{supported=(await VideoEncoder.isConfigSupported(cfg)).supported}catch{}if(!supported){await nativeMP4(w,h,fps,n);return}
       let samples=[],desc=null,error=null;encoder=new VideoEncoder({output:(chunk,meta)=>{const data=new Uint8Array(chunk.byteLength);chunk.copyTo(data);samples.push({data,key:chunk.type==='key',timestamp:chunk.timestamp});if(meta.decoderConfig?.description)desc=new Uint8Array(meta.decoderConfig.description)},error:e=>error=e});encoder.configure(cfg);
       configure({width:Math.min(1280,w),height:Math.min(720,h),fast:false});let f=0,step=Math.max(1,Math.floor(fps/8));
       for(idx=0;idx<list.length;idx++){if(stopRequested)throw Error('Export canceled');await prepare(list[idx],idx,$('tourPalette').value,range());for(let j=0;j<n;j++){if(stopRequested)throw Error('Export canceled');if(error)throw error;const t=j/Math.max(1,n-1);if(j%step===0||j===n-1)await frame(t);const out=compose(w,h,t,idx,list.length);const v=new VideoFrame(out,{timestamp:Math.round(f*1e6/fps),duration:Math.round(1e6/fps)});encoder.encode(v,{keyFrame:j===0||f%(fps*2)===0});v.close();f++;while(encoder.encodeQueueSize>8){if(error)throw error;await sleep(10)}if(j%step===0){pg.drawImage(out,0,0,preview.width,preview.height);$('tourProgress').value=f/(list.length*n);$('tourStatus').textContent='Exporting '+list[idx].title+' · '+Math.round(f/(list.length*n)*100)+'%';await sleep(0)}}}
