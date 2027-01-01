@@ -1,0 +1,8 @@
+# Travelling Salesman Solver — browser edition
+
+Static GitHub Pages project. No Python, build step or server required. Serve the folder through HTTPS (or localhost for testing); direct file opening is not supported by Web Workers and fetch. Uses CesiumJS 1.127, Esri World Imagery with visible attribution, and the optional Google Maps Photorealistic 3D Tiles API. Google mode needs the user's restricted billing-enabled Map Tiles API key; no key is included or stored. Internet and WebGL are required. Detailed imagery and meter-scale viewing depend on the source resolution; magnification does not create additional geographic detail. For larger-scale usage review imagery provider terms and licensing.
+
+Click any geographic coordinate to add a white marker; first marker is 22 pixels vs 11 pixels afterward. Reset cancels the current computation, clears the points and returns to the globe. Enter a city's name to navigate without clearing existing points. "Add city" inserts its gazetteer coordinates. All optimization remains within the browser. Closed tours use spherical great-circle distances (not driving routes), and exact Held–Karp verification is optional for at most 12 points; larger simulated-annealing results are not proven globally optimal.
+
+City data: GeoNames cities15000 and countryInfo, snapshot 2027-01-01, 34,323 populated places, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/. Source https://download.geonames.org/export/dump/. Derived compact JSON, gzip compressed. The source includes administrative seats and populated places generally above 15,000 residents, not every settlement. The example MP4 is an original silent animation generated from the Auckland example, not a copy of the user's reference video.
+
