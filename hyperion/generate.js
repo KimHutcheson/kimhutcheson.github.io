@@ -122,6 +122,7 @@
   const pause = $('pause').onclick;
   $('pause').onclick = function (...args) {
     const interrupted = interrupt();
+    const wasPlaying = playing;
     if (interrupted && renderWorker) {
       renderWorker.terminate();
       renderWorker = null;
@@ -132,11 +133,18 @@
       cancelSpecial();
       status.textContent = 'Paused · Generate to restart';
     }
+    if (wasPlaying || interrupted) status.textContent = 'Paused';
+    playbackUI();
     return result;
   };
   const start = $('start').onclick;
   $('start').onclick = function (...args) {
+    if (playing) return;
     interrupt();
-    return start.apply(this, args);
+    const result = start.apply(this, args);
+    last = -Infinity;
+    playbackUI();
+    status.textContent = 'Running · ' + mode;
+    return result;
   };
 })();
